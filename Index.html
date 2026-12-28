@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AccessLog Pro — Time Clock & Audit System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://edplssszcgagepnhvsxv.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_LuQ6ddqel-Uww0FM58jxJg_HmEg7nN3';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#070a12',
+              900: '#0b0f19',
+              850: '#0f1524',
+              800: '#111827',
+              700: '#1e293b',
+              600: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    .glass-card {
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+    }
+    .btn-gradient {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    }
+    .btn-gradient:hover {
+      background: linear-gradient(135deg, #7174f5 0%, #5b52eb 100%);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .hidden-view { display: none !important; }
+    .dropdown-panel {
+      animation: dropIn 120ms ease-out;
+    }
+    @keyframes dropIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-navy-900 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar (visible when signed in) -->
+  <header id="app-header" class="hidden-view sticky top-0 z-40 border-b border-slate-200 dark:border-navy-700 bg-white/90 dark:bg-navy-800/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl btn-gradient flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-500/25 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-sm sm:text-base truncate">AccessLog Pro</span>
+            <span id="nav-company-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25"></span>
+          </div>
+          <p id="nav-user-meta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+        <button id="nav-btn-workspace" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Workspace</button>
+        <button id="nav-btn-owner" type="button" class="hidden-view px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Company Manager Panel</button>
+        <button id="nav-btn-founder" type="button" class="hidden-view px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Founder Panel</button>
+        <button id="header-theme-toggle" type="button" aria-label="Toggle theme" class="p-2 rounded-lg border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+        <button id="btn-logout" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/10 transition">
+          Sign Out
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- ==================== VIEW 1: STANDARD USER LOGIN ==================== -->
+    <section id="view-user-login" class="min-h-[82vh] flex items-center justify-center">
+      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 glass-card p-6 sm:p-8 relative">
+        <button id="user-theme-toggle" type="button" aria-label="Toggle theme" class="absolute top-5 right-5 p-2 rounded-lg border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+
+        <div class="flex items-center gap-3 mb-7">
+          <div class="w-11 h-11 rounded-xl btn-gradient flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">AccessLog Pro</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Standard User Sign In</p>
+          </div>
+        </div>
+
+        <form id="form-user-login" class="space-y-4" novalidate>
+          <!-- Custom Company Dropdown -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-1.5">Company</label>
+            <input type="hidden" id="user-login-company" value="GG Monks" />
+            <div class="relative" id="user-company-dropdown">
+              <button type="button" id="user-company-trigger" class="w-full flex items-center justify-between pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4"/>
+                </svg>
+                <span id="user-company-label" class="truncate">GG Monks</span>
+                <svg id="user-company-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+              <div id="user-company-menu" class="hidden-view dropdown-panel absolute left-0 right-0 mt-1.5 rounded-xl bg-white dark:bg-navy-850 border border-slate-200 dark:border-navy-700 shadow-2xl z-30 py-1 max-h-56 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Login ID -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="user-login-id" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Login ID</label>
+              <span class="text-[10px] font-medium text-slate-400">(case-sensitive)</span>
+            </div>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+              </svg>
+              <input id="user-login-id" type="text" autocomplete="username" placeholder="e.g. verizon" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition" />
+            </div>
+          </div>
+
+          <!-- 5-Digit PIN -->
+          <div>
+            <label for="user-login-pin" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-1.5">Security PIN (5 digits)</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <input id="user-login-pin" type="password" inputmode="numeric" maxlength="5" autocomplete="current-password" placeholder="e.g. 12345" class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm tracking-widest placeholder-slate-400 dark:placeholder-slate-500 placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition" />
+              <button type="button" data-toggle-pin="user-login-pin" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition" aria-label="Toggle PIN visibility">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="user-login-error" class="hidden-view rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs px-3.5 py-2.5 font-medium"></div>
+
+          <!-- Sign In + Remember me? -->
+          <div class="flex items-center gap-3 pt-1">
+            <label for="user-remember-me" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none shrink-0">
+              <input id="user-remember-me" type="checkbox" class="w-4 h-4 rounded border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-900 accent-indigo-600 cursor-pointer" />
+              <span>Remember me?</span>
+            </label>
+            <button type="submit" class="flex-1 btn-gradient text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99] text-sm">
+              <span>Sign In</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-navy-700 text-center space-y-2">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Accounts are managed by your Company Manager.</p>
+          <button id="link-to-owner-login" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 underline underline-offset-4 transition">
+            Not a standard user? Company Managers Login.
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: COMPANY MANAGERS & FOUNDER LOGIN ==================== -->
+    <section id="view-owner-login" class="hidden-view min-h-[82vh] flex items-center justify-center">
+      <div class="w-full max-w-md rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 glass-card p-6 sm:p-8 relative">
+        <button id="owner-theme-toggle" type="button" aria-label="Toggle theme" class="absolute top-5 right-5 p-2 rounded-lg border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07 6.07l-.7-.7M6.34 6.34l-.7-.7m12.73 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+
+        <div class="flex items-center gap-3 mb-7">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-500 dark:text-amber-400 shadow-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-bold tracking-tight">Company Manager Portal</h1>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">Admin</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Company Manager & Founder Sign In</p>
+          </div>
+        </div>
+
+        <form id="form-owner-login" class="space-y-4" novalidate>
+          <!-- Custom Company Dropdown -->
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-1.5">Company</label>
+            <input type="hidden" id="owner-login-company" value="Founder" />
+            <div class="relative" id="owner-company-dropdown">
+              <button type="button" id="owner-company-trigger" class="w-full flex items-center justify-between pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4"/>
+                </svg>
+                <span id="owner-company-label" class="truncate">Founder</span>
+                <svg id="owner-company-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-150 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+              <div id="owner-company-menu" class="hidden-view dropdown-panel absolute left-0 right-0 mt-1.5 rounded-xl bg-white dark:bg-navy-850 border border-slate-200 dark:border-navy-700 shadow-2xl z-30 py-1 max-h-56 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Login ID -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="owner-login-id" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Login ID</label>
+              <span class="text-[10px] font-medium text-slate-400">(case-sensitive)</span>
+            </div>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+              </svg>
+              <input id="owner-login-id" type="text" autocomplete="username" placeholder="e.g. verizon" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition" />
+            </div>
+          </div>
+
+          <!-- 5-Digit PIN -->
+          <div>
+            <label for="owner-login-pin" class="block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 mb-1.5">Security PIN (5 digits)</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <input id="owner-login-pin" type="password" inputmode="numeric" maxlength="5" autocomplete="current-password" placeholder="e.g. 12345" class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm tracking-widest placeholder-slate-400 dark:placeholder-slate-500 placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition" />
+              <button type="button" data-toggle-pin="owner-login-pin" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition" aria-label="Toggle PIN visibility">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="owner-login-error" class="hidden-view rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs px-3.5 py-2.5 font-medium"></div>
+
+          <!-- Sign In + Remember me? -->
+          <div class="flex items-center gap-3 pt-1">
+            <label for="owner-remember-me" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none shrink-0">
+              <input id="owner-remember-me" type="checkbox" class="w-4 h-4 rounded border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-900 accent-indigo-600 cursor-pointer" />
+              <span>Remember me?</span>
+            </label>
+            <button type="submit" class="flex-1 btn-gradient text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99] text-sm">
+              <span>Sign In</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-navy-700 text-center">
+          <button id="link-to-user-login" type="button" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition">
+            ← Back to Standard User Login
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: WORKSPACE (TIME CLOCK) ==================== -->
+    <section id="view-workspace" class="hidden-view space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Time Clock Card -->
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 class="text-lg font-bold tracking-tight">Company Time Clock</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Active Company: <strong id="clock-company-name" class="text-slate-800 dark:text-slate-200"></strong></p>
+            </div>
+            <span id="clock-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/25">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              Clocked Out
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 p-6 text-center mb-6">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400 mb-2">Current Shift Elapsed</p>
+            <div id="clock-timer" class="text-4xl sm:text-5xl font-mono font-bold tracking-wider tabular-nums">00:00:00</div>
+            <p id="clock-since" class="text-xs text-slate-500 dark:text-slate-400 mt-2">Not clocked in</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button id="btn-clock-in" type="button" class="py-3 px-4 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition shadow-lg shadow-emerald-600/20">
+              Clock In
+            </button>
+            <button id="btn-clock-break" type="button" disabled class="py-3 px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-navy-950 transition">
+              Start Break
+            </button>
+            <button id="btn-clock-out" type="button" disabled class="py-3 px-4 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition shadow-lg shadow-rose-600/20">
+              Clock Out
+            </button>
+          </div>
+        </div>
+
+        <!-- Account Summary -->
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Your Profile</h3>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between py-2 border-b border-slate-200 dark:border-navy-700">
+                <span class="text-slate-500 dark:text-slate-400">Name / User ID</span>
+                <span id="profile-user-id" class="font-semibold font-mono"></span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-200 dark:border-navy-700">
+                <span class="text-slate-500 dark:text-slate-400">Role</span>
+                <span id="profile-user-role" class="font-semibold"></span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-200 dark:border-navy-700">
+                <span class="text-slate-500 dark:text-slate-400">Company</span>
+                <span id="profile-user-company" class="font-semibold"></span>
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-6">
+            Every Clock In, Break, and Clock Out event is synced to Supabase under your exact User ID.
+          </p>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+        <h3 class="text-base font-bold tracking-tight mb-4">Your Recent Activity</h3>
+        <div id="workspace-recent-activity" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: COMPANY MANAGER PANEL (NO COMPANY MAKER) ==================== -->
+    <section id="view-owner-panel" class="hidden-view space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight">Company Manager Panel</h2>
+          <p id="owner-panel-subtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Logs</p>
+          <p id="stat-total-logs" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Successful Logins</p>
+          <p id="stat-success-logins" class="text-2xl font-bold text-emerald-500 mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Failed Attempts</p>
+          <p id="stat-failed-logins" class="text-2xl font-bold text-rose-500 mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Registered Users</p>
+          <p id="stat-total-users" class="text-2xl font-bold text-indigo-500 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Register New User (NO Company Maker here) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-1">Register New User ID</h3>
+          <p id="owner-register-scope-note" class="text-xs text-slate-500 dark:text-slate-400 mb-4"></p>
+          <form id="form-owner-register-user" class="space-y-3" novalidate>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">User ID</label>
+                <span class="text-[10px] text-slate-400">(case-sensitive)</span>
+              </div>
+              <input id="owner-reg-id" type="text" placeholder="e.g. verizon" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">5-Digit PIN</label>
+              <input id="owner-reg-pin" type="password" inputmode="numeric" maxlength="5" placeholder="e.g. 12345" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm tracking-widest placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+            <div id="owner-reg-error" class="hidden-view text-xs text-rose-500 font-medium"></div>
+            <button type="submit" class="w-full btn-gradient text-white font-semibold py-2.5 rounded-xl text-sm transition">Create Standard User</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-4">Registered Users</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-navy-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="pb-3 pr-4">User ID</th>
+                  <th class="pb-3 pr-4">Role</th>
+                  <th class="pb-3 pr-4">Company</th>
+                  <th class="pb-3 pr-4">Created</th>
+                  <th class="pb-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="owner-users-tbody" class="divide-y divide-slate-200 dark:divide-navy-700/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Logs -->
+      <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-base font-bold tracking-tight">Audit Logs</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-refresh-logs" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">Refresh</button>
+            <button id="btn-export-csv" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition">Export CSV</button>
+            <button id="btn-clear-logs" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 transition">Clear Logs</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <input id="log-search" type="text" placeholder="Search Name / User ID or details..." class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+          <select id="log-filter-company" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60"></select>
+          <select id="log-filter-action" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60">
+            <option value="ALL">All Actions</option>
+            <option value="LOGIN">Login</option>
+            <option value="LOGOUT">Logout</option>
+            <option value="CLOCK_IN">Clock In</option>
+            <option value="BREAK_START">Break Start</option>
+            <option value="BREAK_END">Break End</option>
+            <option value="CLOCK_OUT">Clock Out</option>
+            <option value="REGISTER">Register</option>
+            <option value="DELETE_USER">Delete User</option>
+            <option value="ADD_COMPANY">Add Company</option>
+            <option value="DELETE_COMPANY">Delete Company</option>
+          </select>
+          <select id="log-filter-status" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60">
+            <option value="ALL">All Statuses</option>
+            <option value="SUCCESS">Success</option>
+            <option value="FAILED">Failed</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-navy-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="pb-3 pr-4">Timestamp</th>
+                <th class="pb-3 pr-4">Name / User ID</th>
+                <th class="pb-3 pr-4">Company</th>
+                <th class="pb-3 pr-4">Action</th>
+                <th class="pb-3 pr-4">Status</th>
+                <th class="pb-3">Details</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody" class="divide-y divide-slate-200 dark:divide-navy-700/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: FOUNDER PANEL ==================== -->
+    <section id="view-founder-panel" class="hidden-view space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight flex items-center gap-2">
+            <span>Founder Panel</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/30">Exclusive</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Manage companies in the login chooser and create Standard User or Company Manager accounts.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="founder-jump-workspace" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">Open Workspace</button>
+          <button id="founder-jump-owner" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium btn-gradient text-white transition">Open Company Manager Panel</button>
+        </div>
+      </div>
+
+      <!-- Exclusive Company Maker -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-1">Add Company to Login Chooser</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Only the Founder can add or remove companies.</p>
+          <form id="form-add-company" class="space-y-3" novalidate>
+            <div>
+              <label for="new-company-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Company Name</label>
+              <input id="new-company-name" type="text" placeholder="e.g. Acme Corp" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+            <div id="company-form-error" class="hidden-view text-xs text-rose-500 font-medium"></div>
+            <button type="submit" class="w-full btn-gradient text-white font-semibold py-2.5 rounded-xl text-sm transition">Add Company</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-4">Active Companies</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-navy-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="pb-3 pr-4">Company Name</th>
+                  <th class="pb-3 pr-4">Access Scope</th>
+                  <th class="pb-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="founder-companies-tbody" class="divide-y divide-slate-200 dark:divide-navy-700/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- User & Company Manager Maker -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-1">Create User / Company Manager</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Assign a role and company to a new account.</p>
+          <form id="form-founder-create-account" class="space-y-3" novalidate>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="founder-acc-id" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Login ID</label>
+                <span class="text-[10px] text-slate-400">(case-sensitive)</span>
+              </div>
+              <input id="founder-acc-id" type="text" placeholder="e.g. manager1" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+            <div>
+              <label for="founder-acc-pin" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">5-Digit PIN</label>
+              <input id="founder-acc-pin" type="password" inputmode="numeric" maxlength="5" placeholder="e.g. 12345" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm tracking-widest placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+            <div>
+              <label for="founder-acc-role" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Role</label>
+              <select id="founder-acc-role" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60">
+                <option value="USER">Standard User</option>
+                <option value="OWNER">Company Manager</option>
+              </select>
+            </div>
+            <div>
+              <label for="founder-acc-company" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Assigned Company</label>
+              <select id="founder-acc-company" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-navy-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/60"></select>
+            </div>
+            <div id="founder-acc-error" class="hidden-view text-xs text-rose-500 font-medium"></div>
+            <button type="submit" class="w-full btn-gradient text-white font-semibold py-2.5 rounded-xl text-sm transition">Create Account</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 p-6">
+          <h3 class="text-base font-bold tracking-tight mb-4">All Accounts</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-navy-700 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="pb-3 pr-4">User ID</th>
+                  <th class="pb-3 pr-4">Role</th>
+                  <th class="pb-3 pr-4">Assigned Company</th>
+                  <th class="pb-3 pr-4">Created</th>
+                  <th class="pb-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="founder-accounts-tbody" class="divide-y divide-slate-200 dark:divide-navy-700/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: SHIFT CLOCK OUT REPORT ==================== -->
+  <div id="modal-clockout" class="hidden-view fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 glass-card p-6 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-bold tracking-tight">Shift Clock Out</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">Were any reports issued during this shift?</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <button id="co-has-reports-no" type="button" class="py-2.5 px-4 rounded-xl text-sm font-semibold border transition">No</button>
+        <button id="co-has-reports-yes" type="button" class="py-2.5 px-4 rounded-xl text-sm font-semibold border transition">Yes</button>
+      </div>
+
+      <!-- Multiple Reports Section -->
+      <div id="co-reports-section" class="hidden-view space-y-4">
+        <div class="pt-3 border-t border-slate-200 dark:border-navy-700">
+          <p class="text-xs font-semibold mb-2.5">Were there multiple reports?</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="co-multi-no" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold border transition">No (Single Report)</button>
+            <button id="co-multi-yes" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold border transition">Yes (Multiple Reports)</button>
+          </div>
+        </div>
+
+        <div id="co-multi-note" class="hidden-view rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs px-3.5 py-2.5 font-medium">
+          If one person was reported 2 or more times, only put it as one.
+        </div>
+
+        <div id="co-reports-rows" class="space-y-3"></div>
+
+        <button id="co-add-row-btn" type="button" class="hidden-view w-full py-2 rounded-xl text-xs font-semibold border border-dashed border-indigo-500/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition">
+          + Add Another Report
+        </button>
+      </div>
+
+      <div id="co-error" class="hidden-view mt-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs px-3.5 py-2.5 font-medium"></div>
+
+      <div class="flex items-center justify-end gap-2.5 mt-6 pt-4 border-t border-slate-200 dark:border-navy-700">
+        <button id="co-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">Cancel</button>
+        <button id="co-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Complete Clock Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GENERIC CONFIRM ==================== -->
+  <div id="modal-confirm" class="hidden-view fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 glass-card p-6">
+      <h3 id="confirm-title" class="text-base font-bold">Confirm Action</h3>
+      <p id="confirm-message" class="text-xs text-slate-500 dark:text-slate-400 mt-2 mb-5"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60 transition">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ==================== SUPABASE CONFIG ====================
+      const SUPABASE_URL = 'https://edplssszcgagepnhvsxv.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_LuQ6ddqel-Uww0FM58jxJg_HmEg7nN3';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+      // Local-only device preferences (NOT shared across devices)
+      const STORAGE_KEYS = {
+        session: 'accesslog_pro_v2_session',
+        clock: 'accesslog_pro_v2_clock',
+        theme: 'accesslog_pro_theme',
+        rememberUser: 'accesslog_pro_remember_user',
+        rememberOwner: 'accesslog_pro_remember_owner'
+      };
+
+      const FOUNDER_ID = 'verizon';
+      const FOUNDER_PIN = '26617';
+      const FOUNDER_COMPANY = 'Founder';
+
+      let currentSession = null;
+      let timerInterval = null;
+      let pendingConfirmCallback = null;
+
+      // In-memory cache synced from Supabase
+      let companiesCache = ['GG Monks', FOUNDER_COMPANY];
+      let usersCache = [];
+      let logsCache = [];
+
+      // Clock-out modal state
+      let coHasReports = false;
+      let coIsMultiple = false;
+
+      // ---------- Local Storage Helpers (device preferences only) ----------
+      function readJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeJSON(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      function getClockStateMap() {
+        return readJSON(STORAGE_KEYS.clock, {});
+      }
+
+      function saveClockStateMap(map) {
+        writeJSON(STORAGE_KEYS.clock, map);
+      }
+
+      // ---------- Supabase Data Sync ----------
+      async function syncCompanies() {
+        const { data, error } = await sb
+          .from('companies')
+          .select('name')
+          .order('created_at', { ascending: true });
+        if (error) {
+          console.error('Supabase companies error:', error);
+          return companiesCache;
+        }
+        let list = (data || []).map(r => r.name);
+        if (!list.includes('GG Monks')) {
+          await sb.from('companies').upsert({ name: 'GG Monks' });
+          list.unshift('GG Monks');
+        }
+        if (!list.includes(FOUNDER_COMPANY)) {
+          await sb.from('companies').upsert({ name: FOUNDER_COMPANY });
+          list.push(FOUNDER_COMPANY);
+        }
+        companiesCache = list;
+        return companiesCache;
+      }
+
+      async function syncUsers() {
+        const { data, error } = await sb
+          .from('users')
+          .select('id, pin, role, company, created_at')
+          .order('created_at', { ascending: true });
+        if (error) {
+          console.error('Supabase users error:', error);
+          return usersCache;
+        }
+        usersCache = (data || []).map(u => ({
+          id: u.id,
+          pin: u.pin,
+          role: u.role,
+          company: u.company,
+          createdAt: u.created_at || new Date().toISOString()
+        }));
+
+        // Guarantee primary Founder account exists
+        const founder = usersCache.find(u => u.id === FOUNDER_ID);
+        if (!founder || founder.pin !== FOUNDER_PIN || founder.role !== 'FOUNDER' || founder.company !== FOUNDER_COMPANY) {
+          await sb.from('users').upsert({
+            id: FOUNDER_ID,
+            pin: FOUNDER_PIN,
+            role: 'FOUNDER',
+            company: FOUNDER_COMPANY
+          });
+          if (founder) {
+            founder.pin = FOUNDER_PIN;
+            founder.role = 'FOUNDER';
+            founder.company = FOUNDER_COMPANY;
+          } else {
+            usersCache.unshift({
+              id: FOUNDER_ID,
+              pin: FOUNDER_PIN,
+              role: 'FOUNDER',
+              company: FOUNDER_COMPANY,
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+        return usersCache;
+      }
+
+      async function syncLogs() {
+        const { data, error } = await sb
+          .from('audit_logs')
+          .select('id, timestamp, user_id, company, action, status, details')
+          .order('timestamp', { ascending: false })
+          .limit(500);
+        if (error) {
+          console.error('Supabase logs error:', error);
+          return logsCache;
+        }
+        logsCache = (data || []).map(l => ({
+          id: l.id,
+          timestamp: l.timestamp,
+          userId: l.user_id,
+          company: l.company,
+          action: l.action,
+          status: l.status,
+          details: l.details || ''
+        }));
+        return logsCache;
+      }
+
+      async function syncAll() {
+        await Promise.all([syncCompanies(), syncUsers(), syncLogs()]);
+      }
+
+      async function addLog(entry) {
+        const logObj = {
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          timestamp: new Date().toISOString(),
+          user_id: entry.userId || 'UNKNOWN',
+          company: entry.company || 'N/A',
+          action: entry.action || 'EVENT',
+          status: entry.status || 'SUCCESS',
+          details: entry.details || ''
+        };
+        logsCache.unshift({
+          id: logObj.id,
+          timestamp: logObj.timestamp,
+          userId: logObj.user_id,
+          company: logObj.company,
+          action: logObj.action,
+          status: logObj.status,
+          details: logObj.details
+        });
+        const { error } = await sb.from('audit_logs').insert(logObj);
+        if (error) console.error('Failed to save audit log:', error);
+      }
+
+      // ---------- UI Helpers ----------
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function roleLabel(role) {
+        if (role === 'FOUNDER') return 'Founder';
+        if (role === 'OWNER') return 'Company Manager';
+        return 'Standard User';
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          info: 'bg-navy-800 text-white border border-navy-600'
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl transition-all duration-200 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirmCallback = onConfirm;
+        document.getElementById('modal-confirm').classList.remove('hidden-view');
+      }
+
+      function closeConfirm() {
+        document.getElementById('modal-confirm').classList.add('hidden-view');
+        pendingConfirmCallback = null;
+      }
+
+      function formatTime(iso) {
+        try {
+          return new Date(iso).toLocaleString();
+        } catch {
+          return iso;
+        }
+      }
+
+      function formatDuration(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(total / 3600)).padStart(2, '0');
+        const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+        const s = String(total % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      // ---------- Theme ----------
+      function applyTheme(theme) {
+        if (theme === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
+        localStorage.setItem(STORAGE_KEYS.theme, theme);
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.contains('dark');
+        applyTheme(isDark ? 'light' : 'dark');
+      }
+
+      // ---------- Remember Me ----------
+      function loadRememberedCredentials() {
+        const u = readJSON(STORAGE_KEYS.rememberUser, null);
+        if (u && u.id) {
+          document.getElementById('user-login-id').value = u.id;
+          document.getElementById('user-remember-me').checked = true;
+          if (u.company && companiesCache.includes(u.company)) {
+            setCustomCompany('user', u.company);
+          }
+        }
+        const o = readJSON(STORAGE_KEYS.rememberOwner, null);
+        if (o && o.id) {
+          document.getElementById('owner-login-id').value = o.id;
+          document.getElementById('owner-remember-me').checked = true;
+          if (o.company && companiesCache.includes(o.company)) {
+            setCustomCompany('owner', o.company);
+          }
+        }
+      }
+
+      // ---------- Custom Company Dropdowns ----------
+      function setCustomCompany(prefix, value) {
+        const hidden = document.getElementById(`${prefix}-login-company`);
+        const label = document.getElementById(`${prefix}-company-label`);
+        hidden.value = value;
+        label.textContent = value;
+        renderCustomCompanyMenu(prefix);
+      }
+
+      function renderCustomCompanyMenu(prefix) {
+        const menu = document.getElementById(`${prefix}-company-menu`);
+        const hidden = document.getElementById(`${prefix}-login-company`);
+        const companies = companiesCache;
+        if (!companies.includes(hidden.value)) {
+          hidden.value = prefix === 'owner' && companies.includes(FOUNDER_COMPANY)
+            ? FOUNDER_COMPANY
+            : companies[0] || '';
+          document.getElementById(`${prefix}-company-label`).textContent = hidden.value || 'No Companies';
+        }
+        menu.innerHTML = companies.map(c => {
+          const selected = c === hidden.value;
+          return `
+            <button type="button" data-company-option="${escapeHTML(c)}" class="w-full flex items-center justify-between px-3.5 py-2 text-left text-sm transition ${selected ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold' : 'hover:bg-slate-100 dark:hover:bg-navy-700/70'}">
+              <span class="truncate">${escapeHTML(c)}</span>
+              ${selected ? '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        menu.querySelectorAll('[data-company-option]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setCustomCompany(prefix, btn.getAttribute('data-company-option'));
+            closeAllCustomDropdowns();
+          });
+        });
+      }
+
+      function closeAllCustomDropdowns() {
+        ['user', 'owner'].forEach(prefix => {
+          document.getElementById(`${prefix}-company-menu`).classList.add('hidden-view');
+          document.getElementById(`${prefix}-company-chevron`).classList.remove('rotate-180');
+        });
+      }
+
+      function renderAllCompanySelectors() {
+        renderCustomCompanyMenu('user');
+        renderCustomCompanyMenu('owner');
+
+        const companies = companiesCache;
+        const nonFounder = companies.filter(c => c !== FOUNDER_COMPANY);
+
+        const founderAccCompany = document.getElementById('founder-acc-company');
+        if (founderAccCompany) {
+          const prev = founderAccCompany.value;
+          founderAccCompany.innerHTML = nonFounder.length
+            ? nonFounder.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')
+            : `<option value="">No companies available</option>`;
+          if (nonFounder.includes(prev)) founderAccCompany.value = prev;
+        }
+
+        const logFilterCompany = document.getElementById('log-filter-company');
+        if (logFilterCompany) {
+          const prev = logFilterCompany.value || 'ALL';
+          if (currentSession && currentSession.role === 'FOUNDER') {
+            logFilterCompany.disabled = false;
+            logFilterCompany.innerHTML = `<option value="ALL">All Companies</option>` +
+              companies.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+            logFilterCompany.value = companies.includes(prev) ? prev : 'ALL';
+          } else if (currentSession) {
+            logFilterCompany.disabled = true;
+            logFilterCompany.innerHTML = `<option value="${escapeHTML(currentSession.company)}">${escapeHTML(currentSession.company)}</option>`;
+            logFilterCompany.value = currentSession.company;
+          }
+        }
+      }
+
+      // ---------- Navigation / View Switching ----------
+      function showView(viewId) {
+        ['view-user-login', 'view-owner-login', 'view-workspace', 'view-owner-panel', 'view-founder-panel'].forEach(id => {
+          document.getElementById(id).classList.add('hidden-view');
+        });
+        document.getElementById(viewId).classList.remove('hidden-view');
+
+        const header = document.getElementById('app-header');
+        const isAuth = viewId === 'view-user-login' || viewId === 'view-owner-login';
+        header.classList.toggle('hidden-view', isAuth);
+
+        renderAllCompanySelectors();
+
+        if (!isAuth && currentSession) {
+          document.getElementById('nav-company-badge').textContent = currentSession.company;
+          document.getElementById('nav-user-meta').textContent = `${currentSession.id} • ${roleLabel(currentSession.role)}`;
+
+          const btnOwner = document.getElementById('nav-btn-owner');
+          const btnFounder = document.getElementById('nav-btn-founder');
+          btnOwner.classList.toggle('hidden-view', !(currentSession.role === 'OWNER' || currentSession.role === 'FOUNDER'));
+          btnFounder.classList.toggle('hidden-view', currentSession.role !== 'FOUNDER');
+
+          const activeClass = 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25';
+          const idleClass = 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-700/60 border border-transparent';
+
+          document.getElementById('nav-btn-workspace').className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${viewId === 'view-workspace' ? activeClass : idleClass}`;
+          btnOwner.className = `${(currentSession.role === 'OWNER' || currentSession.role === 'FOUNDER') ? '' : 'hidden-view '}px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${viewId === 'view-owner-panel' ? activeClass : idleClass}`;
+          btnFounder.className = `${currentSession.role === 'FOUNDER' ? '' : 'hidden-view '}px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${viewId === 'view-founder-panel' ? activeClass : idleClass}`;
+
+          if (viewId === 'view-workspace') renderWorkspace();
+          if (viewId === 'view-owner-panel') renderOwnerPanel();
+          if (viewId === 'view-founder-panel') renderFounderPanel();
+        }
+      }
+
+      // ---------- Login Handlers (Strictly Case-Sensitive) ----------
+      async function handleUserLogin(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('user-login-error');
+        errEl.classList.add('hidden-view');
+
+        const company = document.getElementById('user-login-company').value.trim();
+        const id = document.getElementById('user-login-id').value.trim();
+        const pin = document.getElementById('user-login-pin').value.trim();
+        const remember = document.getElementById('user-remember-me').checked;
+
+        if (!id || !/^\d{5}$/.test(pin)) {
+          errEl.textContent = 'Enter a valid Login ID (case-sensitive) and a 5-digit numeric PIN.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        await syncAll();
+
+        const user = usersCache.find(u => u.id === id);
+        if (!user || user.pin !== pin) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Invalid Login ID or PIN (Standard User Login).' });
+          errEl.textContent = 'Invalid Login ID or PIN. Note: Login ID is case-sensitive.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (user.role !== 'USER') {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Admin account attempted Standard User Login.' });
+          errEl.textContent = 'Please use the Company Managers Login page for Company Manager or Founder accounts.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (company === FOUNDER_COMPANY) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Standard user attempted to enter Founder company.' });
+          errEl.textContent = 'Only the Founder can access the Founder company.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (user.company !== company) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: `Wrong company selected (assigned to ${user.company}).` });
+          errEl.textContent = `Access denied for ${company}. Your account is assigned to ${user.company}.`;
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (remember) {
+          writeJSON(STORAGE_KEYS.rememberUser, { id, company });
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.rememberUser);
+        }
+
+        currentSession = { id: user.id, role: user.role, company: user.company };
+        writeJSON(STORAGE_KEYS.session, currentSession);
+        document.getElementById('user-login-pin').value = '';
+        await addLog({ userId: user.id, company: user.company, action: 'LOGIN', status: 'SUCCESS', details: 'Signed in via Standard User Login.' });
+        showToast(`Welcome back, ${user.id}`, 'success');
+        showView('view-workspace');
+      }
+
+      async function handleOwnerLogin(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('owner-login-error');
+        errEl.classList.add('hidden-view');
+
+        const company = document.getElementById('owner-login-company').value.trim();
+        const id = document.getElementById('owner-login-id').value.trim();
+        const pin = document.getElementById('owner-login-pin').value.trim();
+        const remember = document.getElementById('owner-remember-me').checked;
+
+        if (!id || !/^\d{5}$/.test(pin)) {
+          errEl.textContent = 'Enter a valid Login ID (case-sensitive) and a 5-digit numeric PIN.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        await syncAll();
+
+        const user = usersCache.find(u => u.id === id);
+        if (!user || user.pin !== pin) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Invalid Login ID or PIN (Company Manager Login).' });
+          errEl.textContent = 'Invalid Login ID or PIN. Note: Login ID is case-sensitive.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (user.role === 'USER') {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Standard user attempted Company Manager Login.' });
+          errEl.textContent = 'Standard users must sign in on the Standard User Login page.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        const isFounder = user.role === 'FOUNDER' && user.id === FOUNDER_ID;
+
+        if (!isFounder && company === FOUNDER_COMPANY) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: 'Non-Founder attempted to access Founder company.' });
+          errEl.textContent = 'Only the Founder can access the Founder company.';
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (!isFounder && user.company !== company) {
+          await addLog({ userId: id, company, action: 'LOGIN', status: 'FAILED', details: `Wrong company selected (assigned to ${user.company}).` });
+          errEl.textContent = `Access denied for ${company}. Your account is assigned to ${user.company}.`;
+          errEl.classList.remove('hidden-view');
+          return;
+        }
+
+        if (remember) {
+          writeJSON(STORAGE_KEYS.rememberOwner, { id, company });
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.rememberOwner);
+        }
+
+        currentSession = {
+          id: user.id,
+          role: user.role,
+          company: isFounder ? FOUNDER_COMPANY : user.company
+        };
+        writeJSON(STORAGE_KEYS.session, currentSession);
+        document.getElementById('owner-login-pin').value = '';
+        await addLog({ userId: user.id, company: currentSession.company, action: 'LOGIN', status: 'SUCCESS', details: `Signed in via Company Manager Login as ${roleLabel(user.role)}.` });
+        showToast(`Signed in as ${user.id}`, 'success');
+        showView(isFounder ? 'view-founder-panel' : 'view-owner-panel');
+      }
+
+      async function handleLogout() {
+        if (currentSession) {
+          await addLog({ userId: currentSession.id, company: currentSession.company, action: 'LOGOUT', status: 'SUCCESS', details: `Name: ${currentSession.id} signed out.` });
+        }
+        currentSession = null;
+        localStorage.removeItem(STORAGE_KEYS.session);
+        if (timerInterval) clearInterval(timerInterval);
+        loadRememberedCredentials();
+        showView('view-user-login');
+        showToast('Signed out', 'info');
+      }
+
+      // ---------- Workspace & Time Clock ----------
+      function getUserClockKey() {
+        return `${currentSession.company}::${currentSession.id}`;
+      }
+
+      function getUserClockState() {
+        const map = getClockStateMap();
+        return map[getUserClockKey()] || {
+          status: 'OUT',
+          clockInAt: null,
+          breakStartedAt: null,
+          totalBreakMs: 0
+        };
+      }
+
+      function setUserClockState(state) {
+        const map = getClockStateMap();
+        map[getUserClockKey()] = state;
+        saveClockStateMap(map);
+      }
+
+      function updateClockUI() {
+        if (!currentSession) return;
+        const st = getUserClockState();
+        const badge = document.getElementById('clock-status-badge');
+        const btnIn = document.getElementById('btn-clock-in');
+        const btnBreak = document.getElementById('btn-clock-break');
+        const btnOut = document.getElementById('btn-clock-out');
+        const timerEl = document.getElementById('clock-timer');
+        const sinceEl = document.getElementById('clock-since');
+
+        if (st.status === 'OUT') {
+          badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-600 dark:text-slate-300 border border-slate-500/25';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span>Clocked Out';
+          btnIn.disabled = false;
+          btnBreak.disabled = true;
+          btnBreak.textContent = 'Start Break';
+          btnOut.disabled = true;
+          timerEl.textContent = '00:00:00';
+          sinceEl.textContent = 'Not clocked in';
+        } else if (st.status === 'IN') {
+          badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Clocked In';
+          btnIn.disabled = true;
+          btnBreak.disabled = false;
+          btnBreak.textContent = 'Start Break';
+          btnOut.disabled = false;
+          const elapsed = Date.now() - st.clockInAt - (st.totalBreakMs || 0);
+          timerEl.textContent = formatDuration(elapsed);
+          sinceEl.textContent = `Clocked in at ${new Date(st.clockInAt).toLocaleTimeString()}`;
+        } else if (st.status === 'BREAK') {
+          badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>On Break';
+          btnIn.disabled = true;
+          btnBreak.disabled = false;
+          btnBreak.textContent = 'End Break';
+          btnOut.disabled = false;
+          const elapsed = st.breakStartedAt - st.clockInAt - (st.totalBreakMs || 0);
+          timerEl.textContent = formatDuration(elapsed);
+          sinceEl.textContent = `On break since ${new Date(st.breakStartedAt).toLocaleTimeString()}`;
+        }
+      }
+
+      async function renderWorkspace() {
+        document.getElementById('clock-company-name').textContent = currentSession.company;
+        document.getElementById('profile-user-id').textContent = currentSession.id;
+        document.getElementById('profile-user-role').textContent = roleLabel(currentSession.role);
+        document.getElementById('profile-user-company').textContent = currentSession.company;
+
+        updateClockUI();
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(updateClockUI, 1000);
+
+        await syncLogs();
+        const recentEl = document.getElementById('workspace-recent-activity');
+        const myLogs = logsCache
+          .filter(l => l.userId === currentSession.id && l.company === currentSession.company)
+          .slice(0, 8);
+
+        if (!myLogs.length) {
+          recentEl.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">No activity recorded yet.</p>';
+          return;
+        }
+        recentEl.innerHTML = myLogs.map(l => `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 text-xs">
+            <div class="min-w-0">
+              <span class="font-bold text-indigo-600 dark:text-indigo-400 mr-2">${escapeHTML(l.action)}</span>
+              <span class="text-slate-700 dark:text-slate-300">${escapeHTML(l.details)}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 shrink-0">${escapeHTML(formatTime(l.timestamp))}</span>
+          </div>
+        `).join('');
+      }
+
+      // ---------- Clock Out Report Modal ----------
+      function createReportRowHTML(index, canRemove) {
+        return `
+          <div class="co-report-row rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-navy-700 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Report #${index + 1}</span>
+              ${canRemove ? `<button type="button" class="co-remove-row text-[11px] font-semibold text-rose-500 hover:underline">Remove</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input type="text" class="co-row-username px-3 py-2 rounded-lg bg-white dark:bg-navy-800 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60" placeholder="Username (e.g. john_doe)" />
+              <input type="text" class="co-row-code px-3 py-2 rounded-lg bg-white dark:bg-navy-800 border border-slate-300 dark:border-navy-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/60" placeholder="Report Code (e.g. RPT-402)" />
+            </div>
+          </div>
+        `;
+      }
+
+      function refreshRowLabelsAndButtons() {
+        const rows = Array.from(document.querySelectorAll('#co-reports-rows .co-report-row'));
+        rows.forEach((row, idx) => {
+          row.querySelector('span').textContent = `Report #${idx + 1}`;
+          const existingRemove = row.querySelector('.co-remove-row');
+          if (coIsMultiple && rows.length > 2) {
+            if (!existingRemove) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'co-remove-row text-[11px] font-semibold text-rose-500 hover:underline';
+              btn.textContent = 'Remove';
+              btn.addEventListener('click', () => {
+                row.remove();
+                refreshRowLabelsAndButtons();
+              });
+              row.querySelector('div').appendChild(btn);
+            }
+          } else if (existingRemove) {
+            existingRemove.remove();
+          }
+        });
+      }
+
+      function syncClockOutModalUI() {
+        const activeBtn = 'bg-indigo-600 text-white border-indigo-600';
+        const idleBtn = 'bg-slate-50 dark:bg-navy-900 border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-700/60';
+
+        document.getElementById('co-has-reports-no').className = `py-2.5 px-4 rounded-xl text-sm font-semibold border transition ${!coHasReports ? activeBtn : idleBtn}`;
+        document.getElementById('co-has-reports-yes').className = `py-2.5 px-4 rounded-xl text-sm font-semibold border transition ${coHasReports ? activeBtn : idleBtn}`;
+
+        document.getElementById('co-multi-no').className = `py-2 px-3 rounded-xl text-xs font-semibold border transition ${!coIsMultiple ? activeBtn : idleBtn}`;
+        document.getElementById('co-multi-yes').className = `py-2 px-3 rounded-xl text-xs font-semibold border transition ${coIsMultiple ? activeBtn : idleBtn}`;
+
+        const section = document.getElementById('co-reports-section');
+        const note = document.getElementById('co-multi-note');
+        const addBtn = document.getElementById('co-add-row-btn');
+        const rowsContainer = document.getElementById('co-reports-rows');
+
+        section.classList.toggle('hidden-view', !coHasReports);
+        if (!coHasReports) return;
+
+        note.classList.toggle('hidden-view', !coIsMultiple);
+        addBtn.classList.toggle('hidden-view', !coIsMultiple);
+
+        if (coIsMultiple) {
+          if (rowsContainer.children.length < 2) {
+            rowsContainer.innerHTML = createReportRowHTML(0, false) + createReportRowHTML(1, false);
+          }
+        } else {
+          rowsContainer.innerHTML = createReportRowHTML(0, false);
+        }
+        refreshRowLabelsAndButtons();
+      }
+
+      function openClockOutModal() {
+        coHasReports = false;
+        coIsMultiple = false;
+        document.getElementById('co-error').classList.add('hidden-view');
+        document.getElementById('co-reports-rows').innerHTML = '';
+        syncClockOutModalUI();
+        document.getElementById('modal-clockout').classList.remove('hidden-view');
+      }
+
+      function closeClockOutModal() {
+        document.getElementById('modal-clockout').classList.add('hidden-view');
+      }
+
+      async function confirmClockOut() {
+        const errEl = document.getElementById('co-error');
+        errEl.classList.add('hidden-view');
+
+        let details = `Name: ${currentSession.id} • Shift ended • No reports issued`;
+        if (coHasReports) {
+          const rows = Array.from(document.querySelectorAll('#co-reports-rows .co-report-row'));
+          const entries = [];
+          for (let i = 0; i < rows.length; i++) {
+            const u = rows[i].querySelector('.co-row-username').value.trim();
+            const c = rows[i].querySelector('.co-row-code').value.trim();
+            if (!u || !c) {
+              errEl.textContent = `Please fill in both Username and Report Code for Report #${i + 1}.`;
+              errEl.classList.remove('hidden-view');
+              return;
+            }
+            entries.push(`${u} (${c})`);
+          }
+          details = `Name: ${currentSession.id} • Shift ended • Reports issued (${entries.length}): ${entries.join(', ')}`;
+        }
+
+        const st = getUserClockState();
+        const now = Date.now();
+        let totalBreak = st.totalBreakMs || 0;
+        if (st.status === 'BREAK' && st.breakStartedAt) {
+          totalBreak += now - st.breakStartedAt;
+        }
+        const worked = st.clockInAt ? formatDuration(now - st.clockInAt - totalBreak) : '00:00:00';
+        details += ` • Worked: ${worked}`;
+
+        setUserClockState({ status: 'OUT', clockInAt: null, breakStartedAt: null, totalBreakMs: 0 });
+        await addLog({ userId: currentSession.id, company: currentSession.company, action: 'CLOCK_OUT', status: 'SUCCESS', details });
+        closeClockOutModal();
+        renderWorkspace();
+        showToast('Clocked out successfully', 'success');
+      }
+
+      // ---------- Company Manager Panel ----------
+      async function renderOwnerPanel() {
+        await syncAll();
+        const isFounder = currentSession.role === 'FOUNDER';
+        document.getElementById('owner-panel-subtitle').textContent = isFounder
+          ? 'Viewing all companies (Founder access)'
+          : `Scoped to ${currentSession.company}`;
+        document.getElementById('owner-register-scope-note').textContent = isFounder
+          ? 'New users created here default to GG Monks (or use the Founder Panel to assign any company).'
+          : `New users will automatically be assigned to ${currentSession.company}.`;
+
+        const users = usersCache.filter(u => isFounder || u.company === currentSession.company);
+        const allLogs = logsCache.filter(l => isFounder || l.company === currentSession.company);
+
+        document.getElementById('stat-total-logs').textContent = allLogs.length;
+        document.getElementById('stat-success-logins').textContent = allLogs.filter(l => l.action === 'LOGIN' && l.status === 'SUCCESS').length;
+        document.getElementById('stat-failed-logins').textContent = allLogs.filter(l => l.action === 'LOGIN' && l.status === 'FAILED').length;
+        document.getElementById('stat-total-users').textContent = users.length;
+
+        const tbody = document.getElementById('owner-users-tbody');
+        tbody.innerHTML = users.map(u => {
+          const isProtected = u.id === FOUNDER_ID || u.id === currentSession.id || (!isFounder && u.role !== 'USER');
+          return `
+            <tr>
+              <td class="py-3 pr-4 font-mono font-semibold text-xs">${escapeHTML(u.id)}</td>
+              <td class="py-3 pr-4 text-xs">${escapeHTML(roleLabel(u.role))}</td>
+              <td class="py-3 pr-4 text-xs">${escapeHTML(u.company)}</td>
+              <td class="py-3 pr-4 text-xs text-slate-400">${escapeHTML(new Date(u.createdAt).toLocaleDateString())}</td>
+              <td class="py-3 text-right">
+                ${isProtected
+                  ? '<span class="text-[11px] text-slate-400">Protected</span>'
+                  : `<button type="button" data-delete-user="${escapeHTML(u.id)}" class="text-xs font-semibold text-rose-500 hover:underline">Delete</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-delete-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-delete-user');
+            openConfirm('Delete User', `Permanently delete account "${targetId}"?`, async () => {
+              await deleteAccount(targetId);
+              renderOwnerPanel();
+            });
+          });
+        });
+
+        renderLogsTable();
+      }
+
+      function getFilteredLogs() {
+        const isFounder = currentSession.role === 'FOUNDER';
+        const search = document.getElementById('log-search').value.trim().toLowerCase();
+        const companyFilter = document.getElementById('log-filter-company').value;
+        const actionFilter = document.getElementById('log-filter-action').value;
+        const statusFilter = document.getElementById('log-filter-status').value;
+
+        return logsCache.filter(l => {
+          if (!isFounder && l.company !== currentSession.company) return false;
+          if (companyFilter && companyFilter !== 'ALL' && l.company !== companyFilter) return false;
+          if (actionFilter !== 'ALL' && l.action !== actionFilter) return false;
+          if (statusFilter !== 'ALL' && l.status !== statusFilter) return false;
+          if (search) {
+            const hay = `${l.userId} ${l.company} ${l.action} ${l.status} ${l.details}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderLogsTable() {
+        const logs = getFilteredLogs();
+        const tbody = document.getElementById('logs-tbody');
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching audit logs found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td class="py-2.5 pr-4 whitespace-nowrap text-slate-400">${escapeHTML(formatTime(l.timestamp))}</td>
+            <td class="py-2.5 pr-4 font-mono font-semibold">${escapeHTML(l.userId)}</td>
+            <td class="py-2.5 pr-4">${escapeHTML(l.company)}</td>
+            <td class="py-2.5 pr-4 font-semibold">${escapeHTML(l.action)}</td>
+            <td class="py-2.5 pr-4">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'SUCCESS' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">${escapeHTML(l.status)}</span>
+            </td>
+            <td class="py-2.5 text-slate-600 dark:text-slate-300">${escapeHTML(l.details)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function exportCSV() {
+        const logs = getFilteredLogs();
+        const header = ['Timestamp', 'Name / User ID', 'Company', 'Action', 'Status', 'Details'];
+        const rows = logs.map(l => [l.timestamp, l.userId, l.company, l.action, l.status, l.details]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+        const csv = [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `accesslog_pro_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV exported', 'success');
+      }
+
+      async function deleteAccount(targetId) {
+        if (targetId === FOUNDER_ID || targetId === currentSession.id) {
+          showToast('This account is protected and cannot be deleted.', 'error');
+          return;
+        }
+        const target = usersCache.find(u => u.id === targetId);
+        if (!target) return;
+        const { error } = await sb.from('users').delete().eq('id', targetId);
+        if (error) {
+          showToast('Failed to delete account: ' + error.message, 'error');
+          return;
+        }
+        usersCache = usersCache.filter(u => u.id !== targetId);
+        await addLog({ userId: currentSession.id, company: target.company, action: 'DELETE_USER', status: 'SUCCESS', details: `Deleted account ${targetId} (${roleLabel(target.role)}).` });
+        showToast(`Deleted ${targetId}`, 'info');
+      }
+
+      // ---------- Founder Panel ----------
+      async function renderFounderPanel() {
+        await syncAll();
+        const companies = companiesCache;
+        const compBody = document.getElementById('founder-companies-tbody');
+        compBody.innerHTML = companies.map(c => {
+          const isProtected = c === FOUNDER_COMPANY || companies.length <= 1;
+          return `
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-xs">${escapeHTML(c)}</td>
+              <td class="py-3 pr-4 text-xs text-slate-400">${c === FOUNDER_COMPANY ? 'Founder Only' : 'Standard Users & Company Managers'}</td>
+              <td class="py-3 text-right">
+                ${isProtected
+                  ? '<span class="text-[11px] text-slate-400">Protected</span>'
+                  : `<button type="button" data-delete-company="${escapeHTML(c)}" class="text-xs font-semibold text-rose-500 hover:underline">Remove</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        compBody.querySelectorAll('[data-delete-company]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.getAttribute('data-delete-company');
+            openConfirm('Remove Company', `Remove "${name}" from the login chooser?`, async () => {
+              const { error } = await sb.from('companies').delete().eq('name', name);
+              if (error) {
+                showToast('Failed to remove company: ' + error.message, 'error');
+                return;
+              }
+              companiesCache = companiesCache.filter(c => c !== name);
+              await addLog({ userId: currentSession.id, company: FOUNDER_COMPANY, action: 'DELETE_COMPANY', status: 'SUCCESS', details: `Removed company ${name}.` });
+              renderAllCompanySelectors();
+              renderFounderPanel();
+              showToast(`Removed ${name}`, 'info');
+            });
+          });
+        });
+
+        const accBody = document.getElementById('founder-accounts-tbody');
+        accBody.innerHTML = usersCache.map(u => {
+          const isProtected = u.id === FOUNDER_ID || u.id === currentSession.id;
+          return `
+            <tr>
+              <td class="py-3 pr-4 font-mono font-semibold text-xs">${escapeHTML(u.id)}</td>
+              <td class="py-3 pr-4 text-xs">${escapeHTML(roleLabel(u.role))}</td>
+              <td class="py-3 pr-4 text-xs">${escapeHTML(u.company)}</td>
+              <td class="py-3 pr-4 text-xs text-slate-400">${escapeHTML(new Date(u.createdAt).toLocaleDateString())}</td>
+              <td class="py-3 text-right">
+                ${isProtected
+                  ? '<span class="text-[11px] text-slate-400">Protected</span>'
+                  : `<button type="button" data-founder-delete-user="${escapeHTML(u.id)}" class="text-xs font-semibold text-rose-500 hover:underline">Delete</button>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        accBody.querySelectorAll('[data-founder-delete-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-founder-delete-user');
+            openConfirm('Delete Account', `Permanently delete account "${targetId}"?`, async () => {
+              await deleteAccount(targetId);
+              renderFounderPanel();
+            });
+          });
+        });
+
+        renderAllCompanySelectors();
+      }
+
+      // ---------- Init ----------
+      async function initApp() {
+        applyTheme(localStorage.getItem(STORAGE_KEYS.theme) || 'dark');
+        await syncAll();
+        renderAllCompanySelectors();
+        loadRememberedCredentials();
+
+        // Theme toggles
+        ['user-theme-toggle', 'owner-theme-toggle', 'header-theme-toggle'].forEach(id => {
+          document.getElementById(id).addEventListener('click', toggleTheme);
+        });
+
+        // Password visibility toggles
+        document.querySelectorAll('[data-toggle-pin]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.getAttribute('data-toggle-pin'));
+            input.type = input.type === 'password' ? 'text' : 'password';
+          });
+        });
+
+        // Custom Company Dropdown toggles
+        ['user', 'owner'].forEach(prefix => {
+          document.getElementById(`${prefix}-company-trigger`).addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById(`${prefix}-company-menu`);
+            const chev = document.getElementById(`${prefix}-company-chevron`);
+            const wasHidden = menu.classList.contains('hidden-view');
+            closeAllCustomDropdowns();
+            if (wasHidden) {
+              renderCustomCompanyMenu(prefix);
+              menu.classList.remove('hidden-view');
+              chev.classList.add('rotate-180');
+            }
+          });
+        });
+        document.addEventListener('click', closeAllCustomDropdowns);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeAllCustomDropdowns();
+            closeClockOutModal();
+            closeConfirm();
+          }
+        });
+
+        // Portal switches
+        document.getElementById('link-to-owner-login').addEventListener('click', () => showView('view-owner-login'));
+        document.getElementById('link-to-user-login').addEventListener('click', () => showView('view-user-login'));
+
+        // Login forms
+        document.getElementById('form-user-login').addEventListener('submit', handleUserLogin);
+        document.getElementById('form-owner-login').addEventListener('submit', handleOwnerLogin);
+
+        // Numeric PIN enforcement on typing
+        ['user-login-pin', 'owner-login-pin', 'owner-reg-pin', 'founder-acc-pin'].forEach(id => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
+          });
+        });
+
+        // Header nav
+        document.getElementById('nav-btn-workspace').addEventListener('click', () => showView('view-workspace'));
+        document.getElementById('nav-btn-owner').addEventListener('click', () => showView('view-owner-panel'));
+        document.getElementById('nav-btn-founder').addEventListener('click', () => showView('view-founder-panel'));
+        document.getElementById('btn-logout').addEventListener('click', handleLogout);
+
+        // Founder jumps
+        document.getElementById('founder-jump-workspace').addEventListener('click', () => showView('view-workspace'));
+        document.getElementById('founder-jump-owner').addEventListener('click', () => showView('view-owner-panel'));
+
+        // Time Clock buttons
+        document.getElementById('btn-clock-in').addEventListener('click', async () => {
+          setUserClockState({ status: 'IN', clockInAt: Date.now(), breakStartedAt: null, totalBreakMs: 0 });
+          await addLog({ userId: currentSession.id, company: currentSession.company, action: 'CLOCK_IN', status: 'SUCCESS', details: `Name: ${currentSession.id} • Shift started.` });
+          renderWorkspace();
+          showToast('Clocked in', 'success');
+        });
+
+        document.getElementById('btn-clock-break').addEventListener('click', async () => {
+          const st = getUserClockState();
+          if (st.status === 'IN') {
+            st.status = 'BREAK';
+            st.breakStartedAt = Date.now();
+            setUserClockState(st);
+            await addLog({ userId: currentSession.id, company: currentSession.company, action: 'BREAK_START', status: 'SUCCESS', details: `Name: ${currentSession.id} • Break started.` });
+            showToast('Break started', 'info');
+          } else if (st.status === 'BREAK') {
+            st.totalBreakMs = (st.totalBreakMs || 0) + (Date.now() - st.breakStartedAt);
+            st.breakStartedAt = null;
+            st.status = 'IN';
+            setUserClockState(st);
+            await addLog({ userId: currentSession.id, company: currentSession.company, action: 'BREAK_END', status: 'SUCCESS', details: `Name: ${currentSession.id} • Break ended.` });
+            showToast('Break ended', 'success');
+          }
+          renderWorkspace();
+        });
+
+        document.getElementById('btn-clock-out').addEventListener('click', openClockOutModal);
+
+        // Clock Out Modal controls
+        document.getElementById('co-has-reports-no').addEventListener('click', () => { coHasReports = false; syncClockOutModalUI(); });
+        document.getElementById('co-has-reports-yes').addEventListener('click', () => { coHasReports = true; syncClockOutModalUI(); });
+        document.getElementById('co-multi-no').addEventListener('click', () => { coIsMultiple = false; syncClockOutModalUI(); });
+        document.getElementById('co-multi-yes').addEventListener('click', () => { coIsMultiple = true; syncClockOutModalUI(); });
+        document.getElementById('co-add-row-btn').addEventListener('click', () => {
+          const container = document.getElementById('co-reports-rows');
+          const wrapper = document.createElement('div');
+          wrapper.innerHTML = createReportRowHTML(container.children.length, true);
+          container.appendChild(wrapper.firstElementChild);
+          refreshRowLabelsAndButtons();
+        });
+        document.getElementById('co-cancel-btn').addEventListener('click', closeClockOutModal);
+        document.getElementById('co-confirm-btn').addEventListener('click', confirmClockOut);
+
+        // Confirm modal controls
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          const cb = pendingConfirmCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+
+        // Company Manager register user
+        document.getElementById('form-owner-register-user').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('owner-reg-error');
+          errEl.classList.add('hidden-view');
+          const id = document.getElementById('owner-reg-id').value.trim();
+          const pin = document.getElementById('owner-reg-pin').value.trim();
+          if (!id || !/^\d{5}$/.test(pin)) {
+            errEl.textContent = 'Enter a User ID (case-sensitive) and a 5-digit numeric PIN.';
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await syncUsers();
+          if (usersCache.some(u => u.id === id)) {
+            errEl.textContent = `User ID "${id}" already exists.`;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          const targetCompany = currentSession.role === 'FOUNDER'
+            ? (companiesCache.find(c => c !== FOUNDER_COMPANY) || 'GG Monks')
+            : currentSession.company;
+          const { error } = await sb.from('users').insert({
+            id,
+            pin,
+            role: 'USER',
+            company: targetCompany
+          });
+          if (error) {
+            errEl.textContent = 'Database error: ' + error.message;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await addLog({ userId: currentSession.id, company: targetCompany, action: 'REGISTER', status: 'SUCCESS', details: `Registered Standard User ${id} in ${targetCompany}.` });
+          e.target.reset();
+          renderOwnerPanel();
+          showToast(`Created ${id}`, 'success');
+        });
+
+        // Founder add company
+        document.getElementById('form-add-company').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('company-form-error');
+          errEl.classList.add('hidden-view');
+          const name = document.getElementById('new-company-name').value.trim();
+          if (!name) {
+            errEl.textContent = 'Please enter a company name.';
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await syncCompanies();
+          if (companiesCache.some(c => c.toLowerCase() === name.toLowerCase())) {
+            errEl.textContent = `"${name}" already exists.`;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          const { error } = await sb.from('companies').insert({ name });
+          if (error) {
+            errEl.textContent = 'Database error: ' + error.message;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await addLog({ userId: currentSession.id, company: FOUNDER_COMPANY, action: 'ADD_COMPANY', status: 'SUCCESS', details: `Added company ${name}.` });
+          e.target.reset();
+          renderFounderPanel();
+          showToast(`Added ${name}`, 'success');
+        });
+
+        // Founder create account
+        document.getElementById('form-founder-create-account').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('founder-acc-error');
+          errEl.classList.add('hidden-view');
+          const id = document.getElementById('founder-acc-id').value.trim();
+          const pin = document.getElementById('founder-acc-pin').value.trim();
+          const role = document.getElementById('founder-acc-role').value;
+          const company = document.getElementById('founder-acc-company').value;
+
+          if (!id || !/^\d{5}$/.test(pin) || !company) {
+            errEl.textContent = 'Enter a Login ID (case-sensitive), 5-digit PIN, and select a company.';
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await syncUsers();
+          if (usersCache.some(u => u.id === id)) {
+            errEl.textContent = `Account "${id}" already exists.`;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          const { error } = await sb.from('users').insert({
+            id,
+            pin,
+            role,
+            company
+          });
+          if (error) {
+            errEl.textContent = 'Database error: ' + error.message;
+            errEl.classList.remove('hidden-view');
+            return;
+          }
+          await addLog({ userId: currentSession.id, company, action: 'REGISTER', status: 'SUCCESS', details: `Founder created ${roleLabel(role)} ${id} for ${company}.` });
+          e.target.reset();
+          renderFounderPanel();
+          showToast(`Created ${id}`, 'success');
+        });
+
+        // Logs controls
+        ['log-search', 'log-filter-company', 'log-filter-action', 'log-filter-status'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderLogsTable);
+          document.getElementById(id).addEventListener('change', renderLogsTable);
+        });
+        document.getElementById('btn-refresh-logs').addEventListener('click', () => { renderOwnerPanel(); showToast('Logs refreshed', 'info'); });
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+        document.getElementById('btn-clear-logs').addEventListener('click', () => {
+          openConfirm('Clear Audit Logs', 'Are you sure you want to permanently clear all audit logs?', async () => {
+            const { error } = await sb.from('audit_logs').delete().neq('id', '');
+            if (error) {
+              showToast('Failed to clear logs: ' + error.message, 'error');
+              return;
+            }
+            logsCache = [];
+            renderOwnerPanel();
+            showToast('Logs cleared', 'info');
+          });
+        });
+
+        // Restore session if present
+        const savedSession = readJSON(STORAGE_KEYS.session, null);
+        if (savedSession && savedSession.id) {
+          const validUser = usersCache.find(u => u.id === savedSession.id);
+          if (validUser) {
+            currentSession = { id: validUser.id, role: validUser.role, company: validUser.company };
+            showView(validUser.role === 'FOUNDER' ? 'view-founder-panel' : (validUser.role === 'OWNER' ? 'view-owner-panel' : 'view-workspace'));
+            return;
+          }
+        }
+        showView('view-user-login');
+      }
+
+      document.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
